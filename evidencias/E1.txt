@@ -1,0 +1,84 @@
+spark@spark-master:/opt/spark/work-dir$ /opt/spark/bin/spark-sql --master spark://spark-master:7077 -f /tmp/etl_logistica.sql
+Setting default log level to "WARN".
+To adjust logging level use sc.setLogLevel(newLevel). For SparkR, use setLogLevel(newLevel).
+26/12/01 19:01:57 WARN NativeCodeLoader: Unable to load native-hadoop library for your platform... using builtin-java classes where applicable
+26/12/01 19:01:59 WARN HiveConf: HiveConf of name hive.stats.jdbc.timeout does not exist
+26/12/01 19:01:59 WARN HiveConf: HiveConf of name hive.stats.retries.wait does not exist
+26/12/01 19:02:01 WARN ObjectStore: Version information not found in metastore. hive.metastore.schema.verification is not enabled so recording the schema version 2.3.0
+26/12/01 19:02:01 WARN ObjectStore: setMetaStoreSchemaVersion called but recording version is disabled: version = 2.3.0, comment = Set by MetaStore UNKNOWN@172.18.0.2
+Spark Web UI available at http://spark-master:4040
+Spark master: spark://spark-master:7077, Application Id: app-20261201190158-0001
+Time taken: 5.605 seconds
+id_envio                string
+id_ruta                 string
+zona                    string
+vehiculo_id             string
+producto                string
+temperatura_c           double
+retraso_min             int
+marca_tiempo            timestamp
+Time taken: 0.043 seconds, Fetched 8 row(s)
+Time taken: 0.138 seconds
+26/12/01 19:02:10 WARN SessionState: METASTORE_FILTER_HOOK will be ignored, since hive.security.authorization.manager is set to instance of HiveAuthorizerFactory.
+26/12/01 19:02:10 WARN HiveConf: HiveConf of name hive.internal.ss.authz.settings.applied.marker does not exist
+26/12/01 19:02:10 WARN HiveConf: HiveConf of name hive.stats.jdbc.timeout does not exist
+26/12/01 19:02:10 WARN HiveConf: HiveConf of name hive.stats.retries.wait does not exist
+26/12/01 19:02:10 WARN ObjectStore: Failed to get database global_temp, returning NoSuchObjectException
+Time taken: 3.753 seconds
+== Parsed Logical Plan ==
+'Aggregate ['id_ruta, 'zona], ['id_ruta, 'COUNT(1) AS total_envios#78, 'ROUND('AVG('retraso_min), 2) AS retraso_medio_min#79, 'ROUND('AVG('temperatura_c), 2) AS temp_media_c#80, 'zona]
++- 'Filter (isnotnull('temperatura_c) AND ('retraso_min >= 0))
+   +- 'UnresolvedRelation [telemetria_raw], [], false
+
+== Analyzed Logical Plan ==
+id_ruta: string, total_envios: bigint, retraso_medio_min: double, temp_media_c: double, zona: string
+Aggregate [id_ruta#18, zona#19], [id_ruta#18, count(1) AS total_envios#78L, round(avg(retraso_min#23), 2) AS retraso_medio_min#79, round(avg(temperatura_c#22), 2) AS temp_media_c#80, zona#19]
++- Filter (isnotnull(temperatura_c#22) AND (retraso_min#23 >= 0))
+   +- SubqueryAlias telemetria_raw
+      +- View (`telemetria_raw`, [id_envio#17,id_ruta#18,zona#19,vehiculo_id#20,producto#21,temperatura_c#22,retraso_min#23,marca_tiempo#24])
+         +- Relation [id_envio#17,id_ruta#18,zona#19,vehiculo_id#20,producto#21,temperatura_c#22,retraso_min#23,marca_tiempo#24] csv
+
+== Optimized Logical Plan ==
+Aggregate [id_ruta#18, zona#19], [id_ruta#18, count(1) AS total_envios#78L, round(avg(retraso_min#23), 2) AS retraso_medio_min#79, round(avg(temperatura_c#22), 2) AS temp_media_c#80, zona#19]
++- Project [id_ruta#18, zona#19, temperatura_c#22, retraso_min#23]
+   +- Filter (isnotnull(retraso_min#23) AND (isnotnull(temperatura_c#22) AND (retraso_min#23 >= 0)))
+      +- Relation [id_envio#17,id_ruta#18,zona#19,vehiculo_id#20,producto#21,temperatura_c#22,retraso_min#23,marca_tiempo#24] csv
+
+== Physical Plan ==
+AdaptiveSparkPlan isFinalPlan=false
++- HashAggregate(keys=[id_ruta#18, zona#19], functions=[count(1), avg(retraso_min#23), avg(temperatura_c#22)], output=[id_ruta#18, total_envios#78L, retraso_medio_min#79, temp_media_c#80, zona#19])
+   +- Exchange hashpartitioning(id_ruta#18, zona#19, 200), ENSURE_REQUIREMENTS, [plan_id=150]
+      +- HashAggregate(keys=[id_ruta#18, zona#19], functions=[partial_count(1), partial_avg(retraso_min#23), partial_avg(temperatura_c#22)], output=[id_ruta#18, zona#19, count#94L, sum#95, count#96L, sum#97, count#98L])
+         +- Filter ((isnotnull(retraso_min#23) AND isnotnull(temperatura_c#22)) AND (retraso_min#23 >= 0))
+            +- FileScan csv [id_ruta#18,zona#19,temperatura_c#22,retraso_min#23] Batched: false, DataFilters: [isnotnull(retraso_min#23), isnotnull(temperatura_c#22), (retraso_min#23 >= 0)], Format: CSV, Location: InMemoryFileIndex(1 paths)[hdfs://namenode:9000/datos/raw/telemetria_envios.csv], PartitionFilters: [], PushedFilters: [IsNotNull(retraso_min), IsNotNull(temperatura_c), GreaterThanOrEqual(retraso_min,0)], ReadSchema: struct<id_ruta:string,zona:string,temperatura_c:double,retraso_min:int>
+
+Time taken: 0.059 seconds, Fetched 1 row(s)
+zona=Centro
+zona=Este
+zona=Norte
+zona=Oeste
+zona=Sur
+Time taken: 0.112 seconds, Fetched 5 row(s)
+Centro  3       87
+Este    2       84
+Norte   3       89
+Oeste   2       95
+Sur     3       95
+Time taken: 1.175 seconds, Fetched 5 row(s)
+TOTAL   13      450
+Time taken: 0.461 seconds, Fetched 1 row(s)
+RUTA-C01        27      11.56   5.41    Centro
+RUTA-C02        32      13.47   5.3     Centro
+RUTA-C03        28      15.57   5.77    Centro
+RUTA-E01        35      12.26   5.1     Este
+RUTA-E02        49      18.63   5.19    Este
+RUTA-N01        29      15.07   5.18    Norte
+RUTA-N02        26      19.92   6.06    Norte
+RUTA-N03        34      10.44   5.15    Norte
+RUTA-O01        48      21.94   5.69    Oeste
+RUTA-O02        47      19.02   6.38    Oeste
+RUTA-S01        29      18.07   4.82    Sur
+RUTA-S02        30      12.57   6.46    Sur
+RUTA-S03        36      9.28    5.29    Sur
+Time taken: 0.337 seconds, Fetched 13 row(s)
+spark@spark-master:/opt/spark/work-dir$

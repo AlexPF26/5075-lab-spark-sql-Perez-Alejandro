@@ -1,0 +1,9 @@
+.docker
+*.log
+metastore_db/
+spark-warehouse/
+derby.log
+checkpoints/
+__pycache__/
+*.pyc
+.DS_Store

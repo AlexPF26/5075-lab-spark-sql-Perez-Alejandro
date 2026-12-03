@@ -1,0 +1,2 @@
+Carpeta compartida del laboratorio (montada como /lab-data en NameNode, DataNode, Spark Master y Spark Worker).
+Guarda aqui tus datasets, scripts de PySpark o archivos temporales para trabajar desde los contenedores.
