@@ -35,10 +35,10 @@ Dentro de `src/streaming_enriquecido_sql.py` se aplica el patrón híbrido de Sp
 ![CAP E3](evidencias/E3.png)
 
 ### ¿Ha aplicado Catalyst un `BroadcastHashJoin` sobre `catalogo_rutas`? ¿Por qué es preferible frente a un `SortMergeJoin` en streaming?
-Al invocar `explain(True)` antes de `writeStream.start()`, Spark muestra el esquema resuelto de la vista estática `catalogo_rutas`  y advierte de que los planes físicos de fuentes streaming se materializan únicamente al momento de arrancar el flujo, deshabilitando además AQE en streaming [2]. Al ejecutarse cada microlote, ya que `catalogo_rutas` es muy inferior al umbral por defecto `spark.sql.autoBroadcastJoinThreshold` (10 mb), Catalyst aplica automáticamente un **`BroadcastHashJoin`**
+Al invocar `explain(True)` antes de `writeStream.start()`, Spark muestra el esquema resuelto de la vista estática `catalogo_rutas`  y advierte de que los planes físicos de fuentes streaming se materializan únicamente al momento de arrancar el flujo, deshabilitando además AQE en streaming [2]. Al ejecutarse cada microlote, ya que `catalogo_rutas` es muy inferior al umbral por defecto `spark.sql.autoBroadcastJoinThreshold` (10 mb), Catalyst aplica automáticamente un **`BroadcastHashJoin`** [3]
 
 En un entorno de streaming, `BroadcastHashJoin` es estrictamente preferible frente a `SortMergeJoin` por dos motivos clave:
-1. **Eliminación del Shuffle sobre el flujo continuo:** Un `SortMergeJoin` obligaría a redistribuir por red (`Exchange hashpartitioning`) y ordenar ambos lados del cruce en cada micro-lote, disparando la latencia y el tráfico de red
+1. **Eliminación del Shuffle sobre el flujo continuo:** Un `SortMergeJoin` obligaría a redistribuir por red (`Exchange hashpartitioning`)[3] y ordenar ambos lados del cruce en cada micro-lote, disparando la latencia y el tráfico de red
 2. **Cruce local en memoria:** Con `BroadcastHashJoin`, la tabla estática pequeña se difunde una vez a la memoria de los ejecutores, permitiendo que cada tarea cruce localmente los eventos de Kafka sin movimiento de datos entre nodos
 
 ### Comparativa de Shuffle Read/Write y Stages frente a la práctica anterior
@@ -52,3 +52,5 @@ En un entorno de streaming, `BroadcastHashJoin` es estrictamente preferible fren
 [1] Apache Software Foundation, "Structured Streaming APIs on DataFrames and Datasets – Stream-static Joins," *Apache Spark Documentation*, 2026. [En línea]. Disponible: https://spark.apache.org/docs/latest/streaming/apis-on-dataframes-and-datasets.html#stream-static-joins
 
 [2] Apache Software Foundation, "Real-time Mode," *Apache Spark 4.2.1 Documentation*, 2026. [En línea]. Disponible: https://spark.apache.org/docs/4.2.1/streaming/real-time-mode.html
+
+[3] Apache Software Foundation, "Performance Tuning – Automatically Broadcasting Joins," *Apache Spark Documentation*, 2026. [En línea]. Disponible: https://spark.apache.org/docs/latest/sql-performance-tuning.html#automatically-broadcasting-joins
