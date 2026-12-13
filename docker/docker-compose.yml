@@ -16,7 +16,7 @@ services:
     hostname: namenode
     restart: unless-stopped
     ports:
-      - "50070:9870"   # Interfaz web NameNode (mapeada a 50070 para el lab)
+      - "9870:9870"   # Interfaz web NameNode (mapeada a 9870 para el lab)
       - "9000:9000"    # Puerto RPC HDFS
     volumes:
       - hadoop_namenode:/hadoop/dfs/name
