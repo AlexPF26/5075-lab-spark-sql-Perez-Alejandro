@@ -32,7 +32,7 @@ Dentro de `src/streaming_enriquecido_sql.py` se aplica el patrón híbrido de Sp
 
 ## Bloque 3: Auditoría de Optimización en Catalyst y Spark Web UI (Evidencia E3)
 
-![CAP E3](evidencias/E3.png)
+![CAP E3](evidencias/E3.txt)
 
 ### ¿Ha aplicado Catalyst un `BroadcastHashJoin` sobre `catalogo_rutas`? ¿Por qué es preferible frente a un `SortMergeJoin` en streaming?
 Al invocar `explain(True)` antes de `writeStream.start()`, Spark muestra el esquema resuelto de la vista estática `catalogo_rutas`  y advierte de que los planes físicos de fuentes streaming se materializan únicamente al momento de arrancar el flujo, deshabilitando además AQE en streaming [2]. Al ejecutarse cada microlote, ya que `catalogo_rutas` es muy inferior al umbral por defecto `spark.sql.autoBroadcastJoinThreshold` (10 mb), Catalyst aplica automáticamente un **`BroadcastHashJoin`** [3]
