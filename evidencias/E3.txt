@@ -1,0 +1,56 @@
+== Physical Plan ==
+* Project (10)
++- * BroadcastHashJoin LeftOuter BuildRight (9)
+   :- * Project (4)
+   :  +- Project (3)
+   :     +- Filter (2)
+   :        +- MicroBatchScan (1)
+   +- BroadcastExchange (8)
+      +- * Filter (7)
+         +- * ColumnarToRow (6)
+            +- Scan parquet  (5)
+
+
+(1) MicroBatchScan
+Output [7]: [key#17, value#18, topic#19, partition#20, offset#21L, timestamp#22, timestampType#23]
+class org.apache.spark.sql.kafka010.KafkaSourceProvider$KafkaScan
+
+(2) Filter
+Input [7]: [key#17, value#18, topic#19, partition#20, offset#21L, timestamp#22, timestampType#23]
+Condition : (isnotnull(value#18) AND (from_json(StructField(temperatura_c,DoubleType,true), cast(value#18 as string), Some(Etc/UTC)).temperatura_c > 8.0))
+
+(3) Project
+Output [1]: [from_json(StructField(id_envio,StringType,true), StructField(id_ruta,StringType,true), StructField(temperatura_c,DoubleType,true), StructField(marca_tiempo,TimestampType,true), cast(value#18 as string), Some(Etc/UTC)) AS data#33]
+Input [7]: [key#17, value#18, topic#19, partition#20, offset#21L, timestamp#22, timestampType#23]
+
+(4) Project [codegen id : 2]
+Output [4]: [data#33.id_envio AS id_envio#35, data#33.id_ruta AS id_ruta#36, data#33.temperatura_c AS temperatura_c#37, data#33.marca_tiempo AS marca_tiempo#38]
+Input [1]: [data#33]
+
+(5) Scan parquet 
+Output [3]: [id_ruta#0, temp_media_c#3, zona#4]
+Batched: true
+Location: InMemoryFileIndex [hdfs://namenode:9000/datos/curated/resumen_rutas]
+PushedFilters: [IsNotNull(id_ruta)]
+ReadSchema: struct<id_ruta:string,temp_media_c:double>
+
+(6) ColumnarToRow [codegen id : 1]
+Input [3]: [id_ruta#0, temp_media_c#3, zona#4]
+
+(7) Filter [codegen id : 1]
+Input [3]: [id_ruta#0, temp_media_c#3, zona#4]
+Condition : isnotnull(id_ruta#0)
+
+(8) BroadcastExchange
+Input [3]: [id_ruta#0, temp_media_c#3, zona#4]
+Arguments: HashedRelationBroadcastMode(List(input[0, string, false]),false), [plan_id=104]
+
+(9) BroadcastHashJoin [codegen id : 2]
+Left keys [1]: [id_ruta#36]
+Right keys [1]: [id_ruta#0]
+Join type: LeftOuter
+Join condition: None
+
+(10) Project [codegen id : 2]
+Output [8]: [id_envio#35, id_ruta#36, zona#4, temperatura_c#37, temp_media_c#3, round((temperatura_c#37 - temp_media_c#3), 2) AS desviacion_c#31, CASE WHEN (temperatura_c#37 >= 12.0) THEN CRITICA ELSE ALTA END AS nivel_alerta#32, marca_tiempo#38]
+Input [7]: [id_envio#35, id_ruta#36, temperatura_c#37, marca_tiempo#38, id_ruta#0, temp_media_c#3, zona#4]
